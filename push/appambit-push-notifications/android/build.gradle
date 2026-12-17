@@ -29,6 +29,7 @@ android {
   compileSdkVersion getExtOrIntegerDefault("compileSdkVersion")
 
   defaultConfig {
+    consumerProguardFiles "consumer-rules.pro"
     minSdkVersion getExtOrIntegerDefault("minSdkVersion")
     targetSdkVersion getExtOrIntegerDefault("targetSdkVersion")
   }
@@ -76,7 +77,7 @@ dependencies {
   // ─── Remote Push SDK Dependency ─────────────────────────────────────────────
   // 'api' (not 'implementation') is required so that classes like PushNotifications
   // are visible at compile time to the consuming app (e.g. MainActivity.kt).
-  api 'com.appambit:appambit.push.notifications:1.2.0'
+  api 'com.appambit:appambit.push.notifications:1.2.2'
 
   // ─── Core SDK (compile-time only) ───────────────────────────────────────────
   // The Push SDK depends on the AppAmbit Core SDK. We reference Core's `AppAmbit`
@@ -86,7 +87,7 @@ dependencies {
   if (localCoreAar.exists()) {
     compileOnly(name: "appambit-sdk-local", ext: "aar")
   } else {
-    compileOnly 'com.appambit:appambit:1.2.0'
+    compileOnly 'com.appambit:appambit:1.2.2'
   }
 
   // ─── Firebase (required transitively by the push AAR) ──────────────────────
