@@ -19,22 +19,40 @@
 
 // cloud-demo-setup-database-ios | POST | Requires an existing linked Database.
 export const cloudDemoSetupDatabaseIos = async (ctx) => {
-  const { results } = await ctx.appambit.batch([
-    { sql: `CREATE TABLE IF NOT EXISTS cloud_demo_tasks_ios (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)` },
-    { sql: `CREATE TABLE IF NOT EXISTS cloud_demo_orders_ios (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, idempotency_key TEXT NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (user_id, idempotency_key))` },
-  ], true);
-  return { ok: true, platform: 'ios', tables: ['cloud_demo_tasks_ios', 'cloud_demo_orders_ios'], statements: results.length };
+  const { results } = await ctx.appambit.batch(
+    [
+      {
+        sql: `CREATE TABLE IF NOT EXISTS cloud_demo_tasks_ios (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)`,
+      },
+      {
+        sql: `CREATE TABLE IF NOT EXISTS cloud_demo_orders_ios (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, idempotency_key TEXT NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (user_id, idempotency_key))`,
+      },
+    ],
+    true
+  );
+  return {
+    ok: true,
+    platform: 'ios',
+    tables: ['cloud_demo_tasks_ios', 'cloud_demo_orders_ios'],
+    statements: results.length,
+  };
 };
 
 // cloud-demo-create-task-ios | POST | Requires cloud_demo_tasks_ios.
 export const cloudDemoCreateTaskIos = async (ctx) => {
   const userId = ctx.consumer?.id;
   const title = String(ctx.req?.body?.title ?? '').trim();
-  if (!userId || !title) return { status: 400, body: { error: 'title_required' } };
-  const { results } = await ctx.appambit.db('INSERT INTO cloud_demo_tasks_ios (user_id, title, created_at) VALUES (?, ?, ?) RETURNING *', [userId, title, new Date().toISOString()]);
+  if (!userId || !title)
+    return { status: 400, body: { error: 'title_required' } };
+  const { results } = await ctx.appambit.db(
+    'INSERT INTO cloud_demo_tasks_ios (user_id, title, created_at) VALUES (?, ?, ?) RETURNING *',
+    [userId, title, new Date().toISOString()]
+  );
   const result = results[0];
   const row = result.rows[0];
-  const task = Object.fromEntries(result.columns.map((column, index) => [column, row[index]]));
+  const task = Object.fromEntries(
+    result.columns.map((column, index) => [column, row[index]])
+  );
   return { status: 201, body: { task, platform: 'ios' } };
 };
 
@@ -43,10 +61,20 @@ export const cloudDemoListTasksIos = async (ctx) => {
   const userId = ctx.consumer?.id;
   if (!userId) return { status: 401, body: { error: 'consumer_required' } };
   const requestedLimit = Number(ctx.req?.query?.limit ?? 20);
-  const limit = Math.min(Math.max(Number.isFinite(requestedLimit) ? requestedLimit : 20, 1), 50);
-  const { results } = await ctx.appambit.db('SELECT id, title, completed, created_at FROM cloud_demo_tasks_ios WHERE user_id = ? ORDER BY created_at DESC LIMIT ?', [userId, limit]);
+  const limit = Math.min(
+    Math.max(Number.isFinite(requestedLimit) ? requestedLimit : 20, 1),
+    50
+  );
+  const { results } = await ctx.appambit.db(
+    'SELECT id, title, completed, created_at FROM cloud_demo_tasks_ios WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+    [userId, limit]
+  );
   const result = results[0];
-  const tasks = result.rows.map((row) => Object.fromEntries(result.columns.map((column, index) => [column, row[index]])));
+  const tasks = result.rows.map((row) =>
+    Object.fromEntries(
+      result.columns.map((column, index) => [column, row[index]])
+    )
+  );
   return { tasks, platform: 'ios' };
 };
 
@@ -65,34 +93,60 @@ export const cloudDemoListTasksIos = async (ctx) => {
 export const cloudDemoCompleteTaskIos = async (ctx) => {
   const userId = ctx.consumer?.id;
   const taskId = Number(ctx.req?.body?.task_id);
-  if (!userId || !Number.isInteger(taskId) || taskId < 1) return { status: 400, body: { error: 'task_id_required' } };
+  if (!userId || !Number.isInteger(taskId) || taskId < 1)
+    return { status: 400, body: { error: 'task_id_required' } };
 
-  const { results } = await ctx.appambit.batch([
-    { sql: 'UPDATE cloud_demo_tasks_ios SET completed = 1 WHERE id = ? AND user_id = ?', params: [taskId, userId] },
-    { sql: 'SELECT changes() AS rows_updated' },
-    {
-      sql: `INSERT INTO cloud_demo_tasks_ios (user_id, title, created_at)
+  const { results } = await ctx.appambit.batch(
+    [
+      {
+        sql: 'UPDATE cloud_demo_tasks_ios SET completed = 1 WHERE id = ? AND user_id = ?',
+        params: [taskId, userId],
+      },
+      { sql: 'SELECT changes() AS rows_updated' },
+      {
+        sql: `INSERT INTO cloud_demo_tasks_ios (user_id, title, created_at)
         SELECT ?, ?, ?
         WHERE EXISTS (
           SELECT 1 FROM cloud_demo_tasks_ios WHERE id = ? AND user_id = ?
         )`,
-      params: [userId, 'Transaction audit iOS', new Date().toISOString(), taskId, userId],
-    },
-  ], true);
+        params: [
+          userId,
+          'Transaction audit iOS',
+          new Date().toISOString(),
+          taskId,
+          userId,
+        ],
+      },
+    ],
+    true
+  );
 
-  const updateResult = results.find((result) => result.columns?.includes('rows_updated'));
+  const updateResult = results.find((result) =>
+    result.columns?.includes('rows_updated')
+  );
   const rowsUpdated = Number(updateResult?.rows?.[0]?.[0] ?? 0);
-  if (rowsUpdated === 0) return { status: 404, body: { error: 'task_not_found' } };
-  return { ok: true, platform: 'ios', transaction: true, statements: results.length };
+  if (rowsUpdated === 0)
+    return { status: 404, body: { error: 'task_not_found' } };
+  return {
+    ok: true,
+    platform: 'ios',
+    transaction: true,
+    statements: results.length,
+  };
 };
 
 // cloud-demo-delete-task-ios | DELETE | Requires cloud_demo_tasks_ios, task_id and confirmation.
 export const cloudDemoDeleteTaskIos = async (ctx) => {
   const userId = ctx.consumer?.id;
   const taskId = Number(ctx.req?.body?.task_id);
-  if (!userId || !Number.isInteger(taskId) || taskId < 1) return { status: 400, body: { error: 'task_id_required' } };
-  const result = await ctx.appambit.db('DELETE FROM cloud_demo_tasks_ios WHERE id = ? AND user_id = ?', [taskId, userId]);
-  if ((result.results[0]?.rows_written ?? 0) === 0) return { status: 404, body: { error: 'task_not_found' } };
+  if (!userId || !Number.isInteger(taskId) || taskId < 1)
+    return { status: 400, body: { error: 'task_id_required' } };
+  const result = await ctx.appambit.db(
+    'DELETE FROM cloud_demo_tasks_ios WHERE id = ? AND user_id = ?',
+    [taskId, userId]
+  );
+  if ((result.results[0]?.rows_written ?? 0) === 0)
+    return { status: 404, body: { error: 'task_not_found' } };
   return { status: 204, body: null };
 };
 
@@ -101,14 +155,29 @@ export const cloudDemoCreateOrderIos = async (ctx) => {
   const userId = ctx.consumer?.id;
   const key = String(ctx.req?.body?.idempotency_key ?? '').trim();
   const amount = Number(ctx.req?.body?.amount);
-  if (!userId || !key || !Number.isInteger(amount) || amount < 1) return { status: 400, body: { error: 'order_input_required' } };
-  const existing = await ctx.appambit.db('SELECT id, user_id, idempotency_key, amount, status, created_at FROM cloud_demo_orders_ios WHERE user_id = ? AND idempotency_key = ?', [userId, key]);
-  if (existing.results[0].rows.length > 0) return { idempotent: true, platform: 'ios', order: existing.results[0].rows[0] };
+  if (!userId || !key || !Number.isInteger(amount) || amount < 1)
+    return { status: 400, body: { error: 'order_input_required' } };
+  const existing = await ctx.appambit.db(
+    'SELECT id, user_id, idempotency_key, amount, status, created_at FROM cloud_demo_orders_ios WHERE user_id = ? AND idempotency_key = ?',
+    [userId, key]
+  );
+  if (existing.results[0].rows.length > 0)
+    return {
+      idempotent: true,
+      platform: 'ios',
+      order: existing.results[0].rows[0],
+    };
   try {
-    const { results } = await ctx.appambit.db('INSERT INTO cloud_demo_orders_ios (user_id, idempotency_key, amount, status, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id, user_id, idempotency_key, amount, status, created_at', [userId, key, amount, 'created', new Date().toISOString()]);
+    const { results } = await ctx.appambit.db(
+      'INSERT INTO cloud_demo_orders_ios (user_id, idempotency_key, amount, status, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id, user_id, idempotency_key, amount, status, created_at',
+      [userId, key, amount, 'created', new Date().toISOString()]
+    );
     return { idempotent: false, platform: 'ios', order: results[0].rows[0] };
   } catch (error) {
-    return { status: 409, body: { error: 'idempotency_conflict', message: error.message } };
+    return {
+      status: 409,
+      body: { error: 'idempotency_conflict', message: error.message },
+    };
   }
 };
 
@@ -125,16 +194,18 @@ export const cloudDemoDashboardSummaryIos = async (ctx) => {
   try {
     const { results: tableResults } = await ctx.appambit.db(
       'SELECT name FROM sqlite_master WHERE type = ? AND name IN (?, ?)',
-      ['table', ...requiredTables],
+      ['table', ...requiredTables]
     );
-    const tableNames = new Set(tableResults[0].rows.map(row => row[0]));
+    const tableNames = new Set(tableResults[0].rows.map((row) => row[0]));
     databaseAvailable = true;
-    databaseTablesReady = requiredTables.every(table => tableNames.has(table));
+    databaseTablesReady = requiredTables.every((table) =>
+      tableNames.has(table)
+    );
 
     if (databaseTablesReady) {
       const { results: taskResults } = await ctx.appambit.db(
         'SELECT COUNT(*) AS task_count FROM cloud_demo_tasks_ios WHERE user_id = ?',
-        [userId],
+        [userId]
       );
       taskCount = taskResults[0].rows[0][0];
     }
@@ -160,16 +231,24 @@ export const cloudDemoDashboardSummaryIos = async (ctx) => {
 // cloud-demo-read-posts-ios | GET | Requires cloud_code_demo_posts_ios.
 export const cloudDemoReadPostsIos = async (ctx) => {
   const uuid = ctx.req?.query?.uuid;
-  if (uuid) return await ctx.appambit.cms.get('cloud_code_demo_posts_ios', uuid);
-  return await ctx.appambit.cms.list('cloud_code_demo_posts_ios', { status: 'published', per_page: 5 });
+  if (uuid)
+    return await ctx.appambit.cms.get('cloud_code_demo_posts_ios', uuid);
+  return await ctx.appambit.cms.list('cloud_code_demo_posts_ios', {
+    status: 'published',
+    per_page: 5,
+  });
 };
 
 // cloud-demo-publish-post-ios | POST | Requires cloud_code_demo_posts_ios.
 export const cloudDemoPublishPostIos = async (ctx) => {
   const title = String(ctx.req?.body?.title ?? '').trim();
   const body = String(ctx.req?.body?.body ?? '').trim();
-  if (!title || !body) return { status: 400, body: { error: 'title_and_body_required' } };
-  const post = await ctx.appambit.cms.publish('cloud_code_demo_posts_ios', { title, body });
+  if (!title || !body)
+    return { status: 400, body: { error: 'title_and_body_required' } };
+  const post = await ctx.appambit.cms.publish('cloud_code_demo_posts_ios', {
+    title,
+    body,
+  });
   return { status: 201, body: { post, platform: 'ios' } };
 };
 
@@ -181,15 +260,22 @@ export const cloudDemoSendPushIos = async (ctx) => {
   try {
     await ctx.appambit.push({
       title: String(ctx.req?.body?.title ?? 'Cloud Code iOS demo'),
-      body: String(ctx.req?.body?.body ?? 'Push from the iOS Cloud Code function.'),
+      body: String(
+        ctx.req?.body?.body ?? 'Push from the iOS Cloud Code function.'
+      ),
     });
 
     ctx.log('finish iOS push', change);
     return { notified: true, platform: 'ios' };
   } catch (error) {
-    const errorDetails = error instanceof Error
-      ? { name: error.name, message: error.message, stack: error.stack ?? null }
-      : { value: String(error) };
+    const errorDetails =
+      error instanceof Error
+        ? {
+            name: error.name,
+            message: error.message,
+            stack: error.stack ?? null,
+          }
+        : { value: String(error) };
     ctx.log('push failed', { change, error: errorDetails });
     throw error;
   }
@@ -198,8 +284,15 @@ export const cloudDemoSendPushIos = async (ctx) => {
 // cloud-demo-task-event-ios | Event trigger (db / cloud_demo_tasks_ios / insert,update,delete) | Not invoked from mobile.
 export const cloudDemoTaskEventIos = async (ctx) => {
   const change = ctx.event ?? {};
-  ctx.log('cloud_demo_tasks_ios changed', { operation: change.operation, table: change.table });
-  return { handled: true, platform: 'ios', operation: change.operation ?? null };
+  ctx.log('cloud_demo_tasks_ios changed', {
+    operation: change.operation,
+    table: change.table,
+  });
+  return {
+    handled: true,
+    platform: 'ios',
+    operation: change.operation ?? null,
+  };
 };
 
 // cloud-demo-http-inspector | POST | Shared HTTP catalog, no platform suffix.
@@ -218,7 +311,13 @@ export const cloudDemoHttpInspector = async (ctx) => {
 
 // cloud-demo-json-values | POST | Shared HTTP catalog, no platform suffix.
 export const cloudDemoJsonValues = async () => {
-  return { object: { ok: true }, array: [1, 'two', true], string: 'hello', number: 7, boolean: true };
+  return {
+    object: { ok: true },
+    array: [1, 'two', true],
+    string: 'hello',
+    number: 7,
+    boolean: true,
+  };
 };
 
 // cloud-demo-null-contract | GET | Shared HTTP catalog, no platform suffix.
@@ -229,12 +328,23 @@ export const cloudDemoNullContract = async () => {
 // cloud-demo-response-shapes | POST | Shared HTTP catalog, no platform suffix.
 export const cloudDemoResponseShapes = async (ctx) => {
   if (ctx.req?.query?.empty === 'true') return { status: 204, body: null };
-  return { status: 201, headers: { 'X-Custom': 'yes' }, body: { created: true, status_example: 201 } };
+  return {
+    status: 201,
+    headers: { 'X-Custom': 'yes' },
+    body: { created: true, status_example: 201 },
+  };
 };
 
 // cloud-demo-error-response | POST | Shared HTTP catalog, no platform suffix.
 export const cloudDemoErrorResponse = async (ctx) => {
-  if (!ctx.req?.body?.valid) return { status: 400, body: { error: 'validation_failed', message: 'Set valid=true to pass validation.' } };
+  if (!ctx.req?.body?.valid)
+    return {
+      status: 400,
+      body: {
+        error: 'validation_failed',
+        message: 'Set valid=true to pass validation.',
+      },
+    };
   return { ok: true };
 };
 
@@ -248,7 +358,10 @@ export const cloudDemoTimeoutIos = async () => {
 export const cloudDemoRuntimeContext = async (ctx) => {
   const region = ctx.env?.DEMO_REGION ?? null;
   const hasSecret = Boolean(ctx.secrets?.DEMO_SECRET);
-  ctx.log('Cloud Code context demo', { has_region: Boolean(region), has_secret: hasSecret });
+  ctx.log('Cloud Code context demo', {
+    has_region: Boolean(region),
+    has_secret: hasSecret,
+  });
   return { region, has_secret: hasSecret };
 };
 

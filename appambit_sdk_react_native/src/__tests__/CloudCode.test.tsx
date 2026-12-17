@@ -240,7 +240,8 @@ describe('CloudCode.call', () => {
           code: 'HTTP',
           statusCode: 422,
           body: { error: 'validation_failed', fields: { title: 'required' } },
-          rawBody: '{"error":"validation_failed","fields":{"title":"required"}}',
+          rawBody:
+            '{"error":"validation_failed","fields":{"title":"required"}}',
           requestId: 'req-android-422',
         },
       });
@@ -266,7 +267,8 @@ describe('CloudCode.call', () => {
           code: 'HTTP',
           statusCode: 422,
           body: { error: 'validation_failed', fields: { title: 'required' } },
-          rawBody: '{"error":"validation_failed","fields":{"title":"required"}}',
+          rawBody:
+            '{"error":"validation_failed","fields":{"title":"required"}}',
           requestId: 'req-ios-422',
         },
       });

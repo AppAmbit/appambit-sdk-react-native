@@ -1,13 +1,13 @@
 import { TurboModuleRegistry, type TurboModule } from 'react-native';
 
 export interface Spec extends TurboModule {
-    generateTestCrash(): void;
-    didCrashInLastSession(): Promise<boolean>;
-    logErrorMessage(
-        message: string,
-        properties?: { [key: string]: string }
-    ): void;
-    logError(payload: ErrorPayload): void;
+  generateTestCrash(): void;
+  didCrashInLastSession(): Promise<boolean>;
+  logErrorMessage(
+    message: string,
+    properties?: { [key: string]: string }
+  ): void;
+  logError(payload: ErrorPayload): void;
 }
 
 interface ErrorPayload {

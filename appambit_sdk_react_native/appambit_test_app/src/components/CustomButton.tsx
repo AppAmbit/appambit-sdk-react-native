@@ -1,4 +1,9 @@
-import { Pressable, Text, StyleSheet, type GestureResponderEvent } from "react-native";
+import {
+  Pressable,
+  Text,
+  StyleSheet,
+  type GestureResponderEvent,
+} from 'react-native';
 
 interface Props {
   title: string;
@@ -15,17 +20,17 @@ export default function CustomButton({ title, onPress }: Props) {
 
 const styles = StyleSheet.create({
   button: {
-    width: "90%",
+    width: '90%',
     height: 45,
-    backgroundColor: "#007AFF",
-    justifyContent: "center",
-    alignItems: "center",
+    backgroundColor: '#007AFF',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginVertical: 6,
     borderRadius: 8,
   },
   text: {
-    color: "white",
-    fontWeight: "600",
+    color: 'white',
+    fontWeight: '600',
     fontSize: 16,
   },
 });

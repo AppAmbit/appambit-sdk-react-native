@@ -9,10 +9,10 @@ if (Platform.OS === 'android') {
     PushNotifications.BACKGROUND_NOTIFICATION_TASK,
     () => async (payload) => {
       console.log('[AppAmbit] Headless task received background notification');
-      console.log("PAYLOAD", payload)
-      console.log("PAYLOAD - title: ", payload.title)
-      console.log("PAYLOAD - body: ", payload.body)
-      console.log("PAYLOAD.data", payload.data)
+      console.log('PAYLOAD', payload);
+      console.log('PAYLOAD - title: ', payload.title);
+      console.log('PAYLOAD - body: ', payload.body);
+      console.log('PAYLOAD.data', payload.data);
     }
   );
 }
