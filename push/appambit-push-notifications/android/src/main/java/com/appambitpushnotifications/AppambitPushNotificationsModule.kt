@@ -52,7 +52,7 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
 
     override fun initialize() {
         super.initialize()
-        Log.d(TAG, "Module initialized")
+        PushLog.d(TAG, "Module initialized")
         AppAmbitContextHolder.set(reactApplicationContext)
         AppAmbitPushEventEmitter.attach(reactApplicationContext)
 
@@ -77,29 +77,29 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
 
     private fun checkInitialIntent() {
         val activity = currentActivity
-        Log.d(TAG, "checkInitialIntent called. activity=$activity")
+        PushLog.d(TAG, "checkInitialIntent called. activity=$activity")
 
         if (activity != null) {
             var intent = activity.intent
-            Log.d(TAG, "checkInitialIntent: intent=$intent, lastProcessedIntent=$lastProcessedIntent")
+            PushLog.d(TAG, "checkInitialIntent: intent=$intent, lastProcessedIntent=$lastProcessedIntent")
 
             if (intent != null && intent != lastProcessedIntent) {
                 lastProcessedIntent = intent
 
-                Log.d(TAG, "checkInitialIntent: original action=${intent.action}")
+                PushLog.d(TAG, "checkInitialIntent: original action=${intent.action}")
                 val extras = intent.extras
 
                 if (extras != null && intent.action != "com.appambit.sdk.NOTIFICATION_OPENED") {
                     var isPush = extras.containsKey("google.message_id")
                     for (key in extras.keySet()) {
-                        Log.d(TAG, "checkInitialIntent: extra $key = ${extras.get(key)}")
+                        PushLog.d(TAG, "checkInitialIntent: extra key $key")
                         if (key.startsWith("gcm.")) {
                             isPush = true
                         }
                     }
 
                     if (isPush) {
-                        Log.d(TAG, "checkInitialIntent: Detected FCM System Tray Intent. Mutating format...")
+                        PushLog.d(TAG, "checkInitialIntent: Detected FCM System Tray Intent. Mutating format...")
                         val pushIntent = Intent(intent)
                         pushIntent.action = "com.appambit.sdk.NOTIFICATION_OPENED"
 
@@ -159,7 +159,7 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
                         intent = pushIntent
                     }
                 } else if (extras == null) {
-                    Log.d(TAG, "checkInitialIntent: no extras")
+                    PushLog.d(TAG, "checkInitialIntent: no extras")
                 }
 
                 PushNotifications.handleNotificationOpened(reactApplicationContext.applicationContext, intent)
@@ -192,7 +192,7 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
     override fun onNewIntent(intent: Intent) {
         if (intent != lastProcessedIntent) {
             lastProcessedIntent = intent
-            Log.d(TAG, "onNewIntent: action=${intent.action}")
+            PushLog.d(TAG, "onNewIntent: action=${intent.action}")
             PushNotifications.handleNotificationOpened(reactApplicationContext.applicationContext, intent)
         }
     }
@@ -291,6 +291,10 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
         // No-op
     }
 
+    override fun setBackgroundListenerRegistered(registered: Boolean) {
+        AppAmbitPushEventEmitter.backgroundListenerRegistered = registered
+    }
+
     // ── Offline-resilient consumer sync ──────────────────────────────────────
     // The SDK's consumer update is fire-and-forget with no offline retry, so we
     // defer it while offline and replay it when connectivity returns.
@@ -301,7 +305,7 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
             as? ConnectivityManager ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                Log.d(TAG, "NetworkCallback.onAvailable")
+                PushLog.d(TAG, "NetworkCallback.onAvailable")
                 flushPendingConsumerSync()
             }
 
@@ -359,7 +363,7 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
         val prefs = context.getSharedPreferences(PUSH_PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_PENDING, false)) return
         if (!isNetworkAvailable(context)) {
-            Log.d(TAG, "flushPendingConsumerSync: offline, keeping pending intent")
+            PushLog.d(TAG, "flushPendingConsumerSync: offline, keeping pending intent")
             return
         }
         // The Core SDK rejects (and logs) any consumer update before AppAmbit.start()
@@ -367,11 +371,11 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
         // BEFORE the JS layer initializes Core, so we must keep the pending intent
         // until Core is ready — otherwise the replay is silently dropped.
         if (!AppAmbit.isInitialized()) {
-            Log.d(TAG, "flushPendingConsumerSync: Core not initialized yet, keeping pending intent")
+            PushLog.d(TAG, "flushPendingConsumerSync: Core not initialized yet, keeping pending intent")
             return
         }
         val desired = prefs.getBoolean(KEY_PENDING_VALUE, false)
-        Log.d(TAG, "flushPendingConsumerSync: replaying consumer update enabled=$desired")
+        PushLog.d(TAG, "flushPendingConsumerSync: replaying consumer update enabled=$desired")
         // The SDK's consumer update reuses the last stored device token when no
         // live token is available, so this succeeds as long as a token was ever
         // registered (it only skips when nothing has ever been stored).
@@ -386,7 +390,7 @@ class AppambitPushNotificationsModule(reactContext: ReactApplicationContext) :
 
     private fun registerOpenedListener() {
         PushNotifications.setOpenedListener { notification ->
-            Log.d(TAG, "Notification opened: ${notification.title}")
+            PushLog.d(TAG, "Notification opened: ${notification.title}")
             val payload = AppAmbitNotificationSerializer.toEventPayload(notification)
             AppAmbitPushEventEmitter.emit(AppAmbitPushEventEmitter.EVENT_OPENED, payload)
         }

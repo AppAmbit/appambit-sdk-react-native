@@ -44,7 +44,7 @@ internal class AppAmbitInitProvider : ContentProvider() {
             return false
         }
         AppAmbitContextHolder.set(appContext)
-        Log.d(TAG, "AppAmbitContextHolder initialised early via ContentProvider")
+        PushLog.d(TAG, "AppAmbitContextHolder initialised early via ContentProvider")
         return true
     }
 

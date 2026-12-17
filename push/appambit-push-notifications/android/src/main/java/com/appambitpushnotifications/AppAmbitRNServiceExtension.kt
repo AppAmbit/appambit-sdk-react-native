@@ -52,7 +52,7 @@ class AppAmbitRNServiceExtension : IAppAmbitNotificationServiceExtension {
      * [context] is the FirebaseMessagingService — always valid.
      */
     override fun onNotificationForeground(context: Context, notification: AppAmbitNotification) {
-        Log.d(TAG, "onNotificationForeground: ${notification.title}")
+        PushLog.d(TAG, "onNotificationForeground: ${notification.title}")
         val payload = AppAmbitNotificationSerializer.toEventPayload(notification)
         AppAmbitPushEventEmitter.emit(AppAmbitPushEventEmitter.EVENT_FOREGROUND, payload)
     }
@@ -62,14 +62,18 @@ class AppAmbitRNServiceExtension : IAppAmbitNotificationServiceExtension {
      * [context] is the FirebaseMessagingService — always valid, even before the RN bridge starts.
      */
     override fun onNotificationBackground(context: Context, notification: AppAmbitNotification) {
-        Log.d(TAG, "onNotificationBackground: ${notification.title}")
+        PushLog.d(TAG, "onNotificationBackground: ${notification.title}")
         val payload = AppAmbitNotificationSerializer.toEventPayload(notification)
 
-        // 1. Try to emit directly (works when the React host is alive in background).
-        AppAmbitPushEventEmitter.emit(AppAmbitPushEventEmitter.EVENT_BACKGROUND, payload)
-
-        // 2. Trigger Headless JS using the FirebaseMessagingService context (always valid).
-        //    This starts the JS task even in killed state, without relying on any RN bridge holder.
-        AppAmbitHeadlessService.enqueueNotification(context, notification)
+        // Exactly one delivery path, so the integrator's handler runs once per message:
+        //  - React alive and Android.setBackgroundListener registered -> live event;
+        //  - otherwise (app killed, or no live listener) -> Headless JS task.
+        // EVENT_BACKGROUND is never queued: a queued copy would replay on the next
+        // attach() after the Headless task had already handled the same message.
+        val deliveredLive = AppAmbitPushEventEmitter.backgroundListenerRegistered &&
+            AppAmbitPushEventEmitter.tryEmitNow(AppAmbitPushEventEmitter.EVENT_BACKGROUND, payload)
+        if (!deliveredLive) {
+            AppAmbitHeadlessService.enqueueNotification(context, notification)
+        }
     }
 }

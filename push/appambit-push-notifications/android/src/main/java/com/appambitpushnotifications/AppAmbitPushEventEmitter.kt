@@ -30,6 +30,10 @@ internal object AppAmbitPushEventEmitter {
     @Volatile
     private var reactContext: ReactApplicationContext? = null
 
+    /** Set from JS by `Android.setBackgroundListener` and its unsubscribe function. */
+    @Volatile
+    var backgroundListenerRegistered: Boolean = false
+
     // Queue for events that arrive before the React bridge is ready.
     private val eventQueue = CopyOnWriteArrayList<Pair<String, WritableMap>>()
 
@@ -41,7 +45,7 @@ internal object AppAmbitPushEventEmitter {
      */
     fun attach(context: ReactApplicationContext) {
         reactContext = context
-        Log.d(TAG, "ReactContext attached — draining ${eventQueue.size} queued events")
+        PushLog.d(TAG, "ReactContext attached — draining ${eventQueue.size} queued events")
         val iter = eventQueue.iterator()
         while (iter.hasNext()) {
             val (event, payload) = iter.next()
@@ -59,6 +63,8 @@ internal object AppAmbitPushEventEmitter {
      */
     fun detach() {
         reactContext = null
+        // The JS listener died with the old runtime; the next one registers again.
+        backgroundListenerRegistered = false
         // eventQueue is preserved so events survive a bridge restart / hot reload.
     }
 
@@ -70,7 +76,7 @@ internal object AppAmbitPushEventEmitter {
      */
     fun emit(eventName: String, payload: WritableMap) {
         if (!dispatchToJS(eventName, payload)) {
-            Log.d(TAG, "Bridge not ready — queuing event: $eventName")
+            PushLog.d(TAG, "Bridge not ready — queuing event: $eventName")
             if (eventQueue.size >= MAX_QUEUE_SIZE) {
                 eventQueue.removeAt(0)
                 Log.w(TAG, "Event queue full — dropped oldest event")
@@ -78,6 +84,13 @@ internal object AppAmbitPushEventEmitter {
             eventQueue.add(eventName to payload)
         }
     }
+
+    /**
+     * Emits only when a live React instance exists, without queueing.
+     * Returns false so the caller can fall back to another delivery path.
+     */
+    fun tryEmitNow(eventName: String, payload: WritableMap): Boolean =
+        dispatchToJS(eventName, payload)
 
     /**
      * Returns true if the event was emitted, false if the bridge was not available.

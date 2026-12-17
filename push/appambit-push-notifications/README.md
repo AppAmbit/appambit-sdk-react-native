@@ -137,6 +137,8 @@ useEffect(() => {
 Fires when a notification arrives while the app is backgrounded or (on Android) killed.
 
 > **Android only**: To handle notifications when the app is completely killed, you must also register a Headless JS task — see [Android Setup](#android-setup).
+>
+> Each background notification is delivered **once**, through one of the two paths: to this listener while it is registered and the app is running, otherwise to the Headless JS task. Keep the same logic in both, or call one shared function from both.
 
 ```javascript
 useEffect(() => {
@@ -216,7 +218,7 @@ const isEnabled = await PushNotifications.isNotificationsEnabled();
 
 ### Android Setup
 
-The SDK's `AndroidManifest.xml` automatically merges the required permissions (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`), `AppAmbitInitProvider`, and `AppAmbitHeadlessService` into your app — no manifest changes needed.
+The SDK's `AndroidManifest.xml` automatically merges the required permission (`POST_NOTIFICATIONS`), `AppAmbitInitProvider`, and `AppAmbitHeadlessService` into your app — no manifest changes needed.
 
 To handle notifications when the app is completely killed, register a Headless JS task in your `index.js`:
 
@@ -239,6 +241,10 @@ AppRegistry.registerComponent(appName, () => App);
 ```
 
 > Use `AppRegistry.registerHeadlessTask` with `BACKGROUND_NOTIFICATION_TASK` — not `BackgroundFetch` or any other API.
+
+> Android 8+ only lets the Headless task start from the background for **high-priority** FCM messages. Normal-priority messages received while the app is killed are not delivered to JS.
+
+> If your release build uses R8/ProGuard (`minifyEnabled true`), no extra rules are needed: the package ships consumer rules that keep the classes the native SDK loads by name.
 
 ---
 
@@ -267,7 +273,7 @@ To display rich notifications with image attachments, create a Notification Serv
 2. **Add the pod** to your `Podfile` outside the main target:
    ```ruby
    target 'NotificationService' do
-     pod 'AppAmbitPushNotificationsExtension', '~> 1.1.0'
+     pod 'AppAmbitPushNotificationsExtension', '~> 1.2.0'
    end
    ```
    Then run `pod install` under `ios/`.
