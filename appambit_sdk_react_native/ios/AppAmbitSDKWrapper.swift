@@ -49,9 +49,22 @@ public class AppAmbitSDKWrapper: NSObject {
     Analytics.enableManualSession()
   }
   
+  // Properties arrive from JS as an untyped NSDictionary. Bridging it straight to
+  // [String: String] aborts the process when any value is not a string (a number,
+  // a boolean, null), so accept anything and normalize it here.
+  static func stringProperties(_ properties: [AnyHashable: Any]?) -> [String: String] {
+    guard let properties = properties else { return [:] }
+    var result: [String: String] = [:]
+    for (key, value) in properties {
+      guard let key = key as? String, !(value is NSNull) else { continue }
+      result[key] = (value as? String) ?? String(describing: value)
+    }
+    return result
+  }
+
   @objc
-  public static func trackEvent(eventTitle: String, properties: [String: String]? = nil) {
-      Analytics.trackEvent(eventTitle: eventTitle, data: properties ?? [:])
+  public static func trackEvent(eventTitle: String, properties: [AnyHashable: Any]? = nil) {
+      Analytics.trackEvent(eventTitle: eventTitle, data: stringProperties(properties))
   }
   
   @objc
@@ -73,8 +86,8 @@ public class AppAmbitSDKWrapper: NSObject {
   }
 
   @objc
-  public static func logError(message: String, properties: [String: String]? = nil) {
-    Crashes.logError(message: message, properties: properties)
+  public static func logError(message: String, properties: [AnyHashable: Any]? = nil) {
+    Crashes.logError(message: message, properties: stringProperties(properties))
   }
 
   @objc

@@ -73,14 +73,21 @@ class AppambitCmsModule(reactContext: ReactApplicationContext) : NativeAppambitC
                 }
             }
 
-            query.list.then { items ->
-                val result = Arguments.createArray()
-                if (items != null) {
-                    for (item in items) {
-                        result.pushMap(convertJsonToMap(item))
-                    }
+            // `query.list` starts the request: read it once and hang both callbacks on it.
+            // Without onError, AppAmbitTaskFuture.fail() has nobody to notify and the JS
+            // promise never settles (offline, timeout, server error).
+            val future = query.list
+            future.then { items ->
+                try {
+                    val result = Arguments.createArray()
+                    items?.forEach { item -> result.pushMap(convertJsonToMap(item)) }
+                    promise.resolve(result)
+                } catch (e: Exception) {
+                    promise.reject("CMS_GET_LIST_ERROR", e.message, e)
                 }
-                promise.resolve(result)
+            }
+            future.onError { e ->
+                promise.reject("CMS_GET_LIST_ERROR", e.message ?: "CMS request failed", e)
             }
         } catch (e: Exception) {
             promise.reject("CMS_GET_LIST_ERROR", e.message, e)
