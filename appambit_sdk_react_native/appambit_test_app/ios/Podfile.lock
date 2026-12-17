@@ -1,5 +1,5 @@
 PODS:
-  - Appambit (1.1.1):
+  - Appambit (1.2.2):
     - AppAmbitSdk (~> 1.2.0)
     - boost
     - DoubleConversion
@@ -28,14 +28,14 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - AppAmbitPushNotifications (1.1.0):
+  - AppAmbitPushNotifications (1.2.0):
     - AppAmbitSdk
-  - AppAmbitPushNotificationsExtension (1.0.2)
+  - AppAmbitPushNotificationsExtension (1.2.0)
   - AppAmbitSdk (1.2.0)
-  - AppAmbitSdkPushNotifications (1.0.1):
-    - AppAmbitSdkPushNotifications/Core (= 1.0.1)
-  - AppAmbitSdkPushNotifications/Core (1.0.1):
-    - AppAmbitPushNotifications (~> 1.1.0)
+  - AppAmbitSdkPushNotifications (1.2.2):
+    - AppAmbitSdkPushNotifications/Core (= 1.2.2)
+  - AppAmbitSdkPushNotifications/Core (1.2.2):
+    - AppAmbitPushNotifications (~> 1.2.0)
     - AppAmbitSdk
     - boost
     - DoubleConversion
@@ -2499,8 +2499,7 @@ PODS:
 
 DEPENDENCIES:
   - Appambit (from `../..`)
-  - AppAmbitPushNotificationsExtension (~> 1.0.1)
-  - AppAmbitSdk (from `/Users/isaiasmc/workspace/workspace_kavaup/appambit-sdk-ios/AppAmbitSdk`)
+  - AppAmbitPushNotificationsExtension (~> 1.2.0)
   - AppAmbitSdkPushNotifications (from `../node_modules/appambit-push-notifications`)
   - boost (from `../node_modules/react-native/third-party-podspecs/boost.podspec`)
   - DoubleConversion (from `../node_modules/react-native/third-party-podspecs/DoubleConversion.podspec`)
@@ -2584,13 +2583,12 @@ SPEC REPOS:
   trunk:
     - AppAmbitPushNotifications
     - AppAmbitPushNotificationsExtension
+    - AppAmbitSdk
     - SocketRocket
 
 EXTERNAL SOURCES:
   Appambit:
     :path: "../.."
-  AppAmbitSdk:
-    :path: "/Users/isaiasmc/workspace/workspace_kavaup/appambit-sdk-ios/AppAmbitSdk"
   AppAmbitSdkPushNotifications:
     :path: "../node_modules/appambit-push-notifications"
   boost:
@@ -2746,11 +2744,11 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
-  Appambit: f2b3e0aa5d19c06c41d02760bb5fda9c2bf74eec
-  AppAmbitPushNotifications: ca48024ec96a42a97fea757a8e97e35f521241b8
-  AppAmbitPushNotificationsExtension: 9b28acd46bf82e1735dc530b2902f55955c12134
+  Appambit: 5f371d3ece11212f7f6c8ff882a5ed96bef7877b
+  AppAmbitPushNotifications: d7ec14b915dd675cd64365bd305862be5700d721
+  AppAmbitPushNotificationsExtension: c6dd064540eb6d2a903b9661be2f4885e1bf31ca
   AppAmbitSdk: 52f5a6677e73cec17e2d32eb0bc54d3877f79ce8
-  AppAmbitSdkPushNotifications: 7d239c63495202b61c1b68b185613f6418d1554a
+  AppAmbitSdkPushNotifications: 3989d67fcc26571d76611339ba51021c86b41f09
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: b32c788ed9c6a8c584d114d0047beda9664e7cc6
@@ -2828,6 +2826,6 @@ SPEC CHECKSUMS:
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
   Yoga: 11c9686a21e2cd82a094a723649d9f4507200fb0
 
-PODFILE CHECKSUM: 0934b3843447f2e3bfe56f0f83ae518c85371c9c
+PODFILE CHECKSUM: 6d9c4e1d12a1a8ff0731100602fd3262c43f9e1f
 
 COCOAPODS: 1.16.2
