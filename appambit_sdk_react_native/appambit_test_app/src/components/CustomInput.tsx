@@ -9,7 +9,12 @@ interface CustomInputProps {
   onSubmit: (value: string) => void;
 }
 
-const CustomInput: React.FC<CustomInputProps> = ({ placeholder, buttonLabel, defaultValue, onSubmit }) => {
+const CustomInput: React.FC<CustomInputProps> = ({
+  placeholder,
+  buttonLabel,
+  defaultValue,
+  onSubmit,
+}) => {
   const [value, setValue] = useState(defaultValue);
 
   return (
@@ -28,12 +33,12 @@ const CustomInput: React.FC<CustomInputProps> = ({ placeholder, buttonLabel, def
 const styles = StyleSheet.create({
   container: {
     marginVertical: 10,
-    width: "100%",
-    alignItems: "center"
+    width: '100%',
+    alignItems: 'center',
   },
   input: {
-    width: "90%",
-    height: "50",
+    width: '90%',
+    height: '50',
     borderWidth: 1,
     borderColor: '#999',
     padding: 10,

@@ -31,6 +31,33 @@ type LogErrorParams = {
   properties?: Record<string, string>;
 };
 
+// Native code expects string values. The public types already say so, but plain JS,
+// `as any` or API data can still send numbers, booleans or null: on iOS a single
+// non-string value used to abort the process. Normalize once here so both platforms
+// receive the same strings, and drop null/undefined entries.
+function toStringRecord(
+  properties?: Record<string, unknown>
+): Record<string, string> | undefined {
+  if (!properties || typeof properties !== 'object') return properties as any;
+  const result: Record<string, string> = {};
+  for (const key of Object.keys(properties)) {
+    const value = properties[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string') {
+      result[key] = value;
+    } else {
+      let serialized: string | undefined;
+      try {
+        serialized = JSON.stringify(value);
+      } catch {
+        serialized = undefined;
+      }
+      result[key] = serialized ?? String(value);
+    }
+  }
+  return result;
+}
+
 export function registerNavigationTracking(
   navigationRef: NavigationContainerRefWithCurrent<any>
 ) {
@@ -119,7 +146,7 @@ export function trackEvent(
   eventTitle: string,
   properties?: Record<string, string>
 ): void {
-  AppambitAnalytics.trackEvent(eventTitle, properties);
+  AppambitAnalytics.trackEvent(eventTitle, toStringRecord(properties));
 }
 
 export function generateTestEvent(): void {
@@ -168,7 +195,7 @@ export function logErrorMessage(
   message: string,
   properties?: Record<string, string>
 ): void {
-  AppambitCrashes.logErrorMessage(message, properties);
+  AppambitCrashes.logErrorMessage(message, toStringRecord(properties));
 }
 
 export async function logError({
@@ -203,8 +230,9 @@ export async function logError({
 
   if (messageStr) payload.message = messageStr;
   if (stackStr) payload.stack = stackStr;
-  if (properties && Object.keys(properties).length > 0)
-    payload.properties = properties;
+  const stringProps = toStringRecord(properties);
+  if (stringProps && Object.keys(stringProps).length > 0)
+    payload.properties = stringProps;
   if (classFqn) payload.classFqn = classFqn;
   if (fileName) payload.fileName = fileName;
 
@@ -218,31 +246,41 @@ export async function logError({
 
   if (Object.keys(payload).length === 0) return;
 
-  const userProvidedMessage = !!message && message.length > 0;
+  // Only a bare message goes through logErrorMessage: anything carrying an
+  // exception or a caller-supplied stack must keep its stack and classFqn.
+  const hasErrorDetails = !!exception || (!!stack && stack.length > 0);
 
-  if (userProvidedMessage) {
-    AppambitCrashes.logErrorMessage(message, properties);
-  } else if (exception || (stackStr && stackStr.length > 0)) {
+  if (!hasErrorDetails && message && message.length > 0) {
+    AppambitCrashes.logErrorMessage(message, stringProps);
+  } else {
     AppambitCrashes.logError(payload);
   }
 }
 
-ErrorUtils.setGlobalHandler((error) => {
-  const hasMessage =
-    typeof error?.message === 'string' && error.message.trim().length > 0;
+// Chain to whatever handler was installed before us (React Native's default,
+// which crashes on fatal errors in release and shows the RedBox in dev, or
+// another crash reporter) instead of replacing it. The global flag keeps a
+// re-evaluated module (Fast Refresh, reload) from chaining to itself.
+const GLOBAL_HANDLER_FLAG = '__appambitGlobalHandlerInstalled';
 
-  if (hasMessage) {
-    logError({
-      exception: error,
-      message: error.message,
-      stack: error.stack,
-      classFqn: error.constructor?.name,
-    });
-  } else {
-    logError({
-      exception: error,
-      stack: error.stack,
-      classFqn: error.constructor?.name,
-    });
-  }
-});
+if (
+  typeof ErrorUtils !== 'undefined' &&
+  !(globalThis as any)[GLOBAL_HANDLER_FLAG]
+) {
+  (globalThis as any)[GLOBAL_HANDLER_FLAG] = true;
+  const previousHandler = ErrorUtils.getGlobalHandler();
+
+  ErrorUtils.setGlobalHandler((error, isFatal) => {
+    try {
+      logError({
+        exception: error,
+        stack: error?.stack,
+        classFqn: error?.constructor?.name || 'Error',
+        properties: { isFatal: String(!!isFatal) },
+      }).catch(() => {});
+    } catch {
+      // Reporting must never stop the original handler from running.
+    }
+    previousHandler?.(error, isFatal);
+  });
+}

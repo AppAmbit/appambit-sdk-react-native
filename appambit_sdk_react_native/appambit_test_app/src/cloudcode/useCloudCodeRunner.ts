@@ -1,13 +1,19 @@
-import { useEffect, useState } from "react";
-import * as PushNotifications from "appambit-push-notifications";
-import { CloudCode } from "appambit";
+import { useEffect, useState } from 'react';
+import * as PushNotifications from 'appambit-push-notifications';
+import { CloudCode } from 'appambit';
 import {
   CONFIRM_ACTIONS,
   type CloudCodeDemo,
   setupDatabaseDemo,
-} from "./CloudCodeCatalog";
-import { requestConfiguration, type CloudCodeFormState } from "./requestConfiguration";
-import { formatCloudCodeError, formatCloudCodeSuccess } from "./formatCloudCodeResult";
+} from './CloudCodeCatalog';
+import {
+  requestConfiguration,
+  type CloudCodeFormState,
+} from './requestConfiguration';
+import {
+  formatCloudCodeError,
+  formatCloudCodeSuccess,
+} from './formatCloudCodeResult';
 
 // Mirrors the state + verifyBackend()/callDemo()/requestConfiguration() wiring in
 // CloudCode.kt (Android sample) and the @State + verifyBackend()/run()/call() wiring
@@ -26,11 +32,11 @@ type CloudCodeSummary = {
 function summaryFromJson(value: unknown): CloudCodeSummary {
   const v = (value ?? {}) as Record<string, unknown>;
   return {
-    task_count: typeof v.task_count === "number" ? v.task_count : null,
+    task_count: typeof v.task_count === 'number' ? v.task_count : null,
     database_available: v.database_available === true,
     database_tables_ready: v.database_tables_ready === true,
     posts: Array.isArray(v.posts) ? v.posts : null,
-    platform: typeof v.platform === "string" ? v.platform : "",
+    platform: typeof v.platform === 'string' ? v.platform : '',
   };
 }
 
@@ -40,33 +46,43 @@ async function ensurePushReady(): Promise<boolean> {
     PushNotifications.setNotificationsEnabled(true);
     return true;
   }
-  const granted = await PushNotifications.requestNotificationPermissionWithResult();
+  const granted =
+    await PushNotifications.requestNotificationPermissionWithResult();
   if (granted) PushNotifications.setNotificationsEnabled(true);
   return granted;
 }
 
 export function useCloudCodeRunner() {
-  const [taskTitle, setTaskTitle] = useState("Buy coffee");
-  const [taskId, setTaskId] = useState("");
-  const [postUuid, setPostUuid] = useState("");
-  const [publishTitle, setPublishTitle] = useState("Cloud Code sample post");
-  const [publishBody, setPublishBody] = useState("Published through an HTTP Cloud Function.");
+  const [taskTitle, setTaskTitle] = useState('Buy coffee');
+  const [taskId, setTaskId] = useState('');
+  const [postUuid, setPostUuid] = useState('');
+  const [publishTitle, setPublishTitle] = useState('Cloud Code sample post');
+  const [publishBody, setPublishBody] = useState(
+    'Published through an HTTP Cloud Function.'
+  );
 
   const [isVerifyingBackend, setIsVerifyingBackend] = useState(false);
   const [databaseAvailable, setDatabaseAvailable] = useState(false);
   const [databaseTablesReady, setDatabaseTablesReady] = useState(false);
-  const [databaseStatus, setDatabaseStatus] = useState("Not available");
+  const [databaseStatus, setDatabaseStatus] = useState('Not available');
   const [cmsAvailable, setCmsAvailable] = useState(false);
-  const [cmsStatus, setCmsStatus] = useState("Not available");
+  const [cmsStatus, setCmsStatus] = useState('Not available');
 
   const [isRunning, setIsRunning] = useState(false);
   const [lastResultDemoId, setLastResultDemoId] = useState<string | null>(null);
-  const [resultTitle, setResultTitle] = useState("Latest result");
-  const [resultText, setResultText] = useState("No Cloud Code request yet.");
+  const [resultTitle, setResultTitle] = useState('Latest result');
+  const [resultText, setResultText] = useState('No Cloud Code request yet.');
   const [isResultExpanded, setIsResultExpanded] = useState(true);
-  const [pendingConfirmation, setPendingConfirmation] = useState<CloudCodeDemo | null>(null);
+  const [pendingConfirmation, setPendingConfirmation] =
+    useState<CloudCodeDemo | null>(null);
 
-  const form: CloudCodeFormState = { taskTitle, taskId, postUuid, publishTitle, publishBody };
+  const form: CloudCodeFormState = {
+    taskTitle,
+    taskId,
+    postUuid,
+    publishTitle,
+    publishBody,
+  };
 
   const showResult = (id: string, title: string, text: string) => {
     setLastResultDemoId(id);
@@ -78,25 +94,34 @@ export function useCloudCodeRunner() {
   const verifyBackend = async () => {
     if (isVerifyingBackend) return;
     setIsVerifyingBackend(true);
-    setDatabaseStatus("Checking...");
-    setCmsStatus("Checking...");
+    setDatabaseStatus('Checking...');
+    setCmsStatus('Checking...');
     try {
-      const config = requestConfiguration("summary", form);
-      const result = await CloudCode.callTyped(config.slug, { ...config, fromJson: summaryFromJson });
+      const config = requestConfiguration('summary', form);
+      const result = await CloudCode.callTyped(config.slug, {
+        ...config,
+        fromJson: summaryFromJson,
+      });
       const available = result.data?.database_available === true;
       const tablesReady = result.data?.database_tables_ready === true;
       setDatabaseAvailable(available);
       setDatabaseTablesReady(tablesReady);
-      setDatabaseStatus(!available ? "Not available" : tablesReady ? "Tables ready" : "Available");
+      setDatabaseStatus(
+        !available
+          ? 'Not available'
+          : tablesReady
+            ? 'Tables ready'
+            : 'Available'
+      );
       const hasPosts = result.data?.posts != null;
       setCmsAvailable(hasPosts);
-      setCmsStatus(hasPosts ? "Available" : "Not available");
+      setCmsStatus(hasPosts ? 'Available' : 'Not available');
     } catch {
       setDatabaseAvailable(false);
       setDatabaseTablesReady(false);
       setCmsAvailable(false);
-      setDatabaseStatus("Not available");
-      setCmsStatus("Not available");
+      setDatabaseStatus('Not available');
+      setCmsStatus('Not available');
     } finally {
       setIsVerifyingBackend(false);
     }
@@ -117,11 +142,18 @@ export function useCloudCodeRunner() {
     const started = Date.now();
 
     try {
-      if (demo.action === "summary") {
-        const result = await CloudCode.callTyped(config.slug, { ...config, fromJson: summaryFromJson });
+      if (demo.action === 'summary') {
+        const result = await CloudCode.callTyped(config.slug, {
+          ...config,
+          fromJson: summaryFromJson,
+        });
         setResultText(
           formatCloudCodeSuccess(
-            { statusCode: result.statusCode, requestId: result.requestId, data: result.data },
+            {
+              statusCode: result.statusCode,
+              requestId: result.requestId,
+              data: result.data,
+            },
             Date.now() - started
           )
         );
@@ -138,17 +170,29 @@ export function useCloudCodeRunner() {
 
   const run = (demo: CloudCodeDemo) => {
     if (isRunning) return;
-    if (demo.action === "setupDatabase" && (!databaseAvailable || databaseTablesReady)) return;
+    if (
+      demo.action === 'setupDatabase' &&
+      (!databaseAvailable || databaseTablesReady)
+    )
+      return;
 
-    if ((demo.action === "completeTask" || demo.action === "deleteTask") && !Number.isFinite(parseInt(taskId, 10))) {
-      showResult(demo.id, "Input required", "Enter a numeric task id first.");
+    if (
+      (demo.action === 'completeTask' || demo.action === 'deleteTask') &&
+      !Number.isFinite(parseInt(taskId, 10))
+    ) {
+      showResult(demo.id, 'Input required', 'Enter a numeric task id first.');
       return;
     }
 
-    if (demo.action === "push") {
+    if (demo.action === 'push') {
       ensurePushReady().then((granted) => {
         if (granted) call(demo);
-        else showResult(demo.id, "Permission required", "Notification permission is required. Enable notifications and try again.");
+        else
+          showResult(
+            demo.id,
+            'Permission required',
+            'Notification permission is required. Enable notifications and try again.'
+          );
       });
       return;
     }
@@ -172,7 +216,11 @@ export function useCloudCodeRunner() {
 
   const cancelPending = () => setPendingConfirmation(null);
 
-  const canRunSetupDatabase = databaseAvailable && !databaseTablesReady && !isVerifyingBackend && !isRunning;
+  const canRunSetupDatabase =
+    databaseAvailable &&
+    !databaseTablesReady &&
+    !isVerifyingBackend &&
+    !isRunning;
 
   return {
     form: { taskTitle, taskId, postUuid, publishTitle, publishBody },

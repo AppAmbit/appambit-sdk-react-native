@@ -35,11 +35,19 @@ class AppAmbitHeadlessService : HeadlessJsTaskService() {
         private const val TASK_TIMEOUT_MS = 30_000L
 
         fun enqueueNotification(context: Context, notification: AppAmbitNotification) {
-            Log.d(TAG, "Enqueueing headless task for: ${notification.title}")
-            HeadlessJsTaskService.acquireWakeLockNow(context)
+            PushLog.d(TAG, "Enqueueing headless task for: ${notification.title}")
+            // No acquireWakeLockNow() here: React Native's wake lock is static, has no
+            // timeout, and is only released by a running HeadlessJsTaskService. If
+            // startService() throws, nothing would ever release it. FCM already holds a
+            // wake lock for the duration of onMessageReceived, and startTask() acquires
+            // React Native's own once the service actually starts.
             val intent = buildIntent(context, notification)
             try {
                 context.startService(intent)
+            } catch (e: IllegalStateException) {
+                // Android 8+ refuses background service starts unless the app is on the
+                // temporary allowlist, which only high-priority FCM messages grant.
+                Log.w(TAG, "Background start not allowed: send high-priority FCM messages for Headless JS delivery", e)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not start HeadlessService", e)
             }
@@ -159,7 +167,7 @@ class AppAmbitHeadlessService : HeadlessJsTaskService() {
         payload.putMap("android", androidMap)
         payload.putNull("ios")
 
-        Log.d(TAG, "HeadlessJsTask config built for: ${extras.getString(EXTRA_TITLE)}")
+        PushLog.d(TAG, "HeadlessJsTask config built for: ${extras.getString(EXTRA_TITLE)}")
         return HeadlessJsTaskConfig(
             HEADLESS_TASK_NAME,
             payload,

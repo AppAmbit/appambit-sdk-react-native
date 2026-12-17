@@ -30,19 +30,21 @@ export interface NotificationPayload {
 }
 
 export type NotificationListener = (notification: NotificationPayload) => void;
-export type BackgroundNotificationListener = (notification: NotificationPayload) => Promise<void>;
+export type BackgroundNotificationListener = (
+  notification: NotificationPayload
+) => Promise<void> | void;
 
 export const BACKGROUND_NOTIFICATION_TASK = 'AppAmbitBackgroundNotification';
 
 const EVENT_FOREGROUND = 'AppAmbit_onForegroundNotification';
 const EVENT_BACKGROUND = 'AppAmbit_onBackgroundNotification';
-const EVENT_OPENED     = 'AppAmbit_onOpenedNotification';
+const EVENT_OPENED = 'AppAmbit_onOpenedNotification';
 
 const eventEmitter = new NativeEventEmitter(AppambitPushNotifications);
 
 let foregroundSub: ReturnType<typeof eventEmitter.addListener> | null = null;
 let backgroundSub: ReturnType<typeof eventEmitter.addListener> | null = null;
-let openedSub:     ReturnType<typeof eventEmitter.addListener> | null = null;
+let openedSub: ReturnType<typeof eventEmitter.addListener> | null = null;
 
 export const start = (): void => {
   AppambitPushNotifications.start();
@@ -99,17 +101,30 @@ export const Android = {
       return () => {};
     }
     backgroundSub?.remove();
-    backgroundSub = eventEmitter.addListener(
-      EVENT_BACKGROUND,
-      ((payload: NotificationPayload) => {
-        void callback(payload).finally(() => {
+    backgroundSub = eventEmitter.addListener(EVENT_BACKGROUND, ((
+      payload: NotificationPayload
+    ) => {
+      // Promise.resolve().then(...) also covers callbacks that are not async or
+      // that throw synchronously: completion must always be signalled.
+      Promise.resolve()
+        .then(() => callback(payload))
+        .catch((error) => {
+          console.warn(
+            '[AppAmbit] background notification listener failed',
+            error
+          );
+        })
+        .finally(() => {
           AppambitPushNotifications.backgroundHandlerCompleted();
         });
-      }) as any
-    );
+    }) as any);
+    AppambitPushNotifications.setBackgroundListenerRegistered(true);
+    const subscription = backgroundSub;
     return () => {
+      if (backgroundSub !== subscription) return;
       backgroundSub?.remove();
       backgroundSub = null;
+      AppambitPushNotifications.setBackgroundListenerRegistered(false);
     };
-  }
+  },
 };

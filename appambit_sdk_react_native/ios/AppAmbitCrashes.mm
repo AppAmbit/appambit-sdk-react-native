@@ -55,7 +55,8 @@ RCT_EXPORT_MODULE(AppAmbitCrashes);
     NSMutableDictionary<NSString*, NSString*> *properties = [NSMutableDictionary dictionary];
     if (rawProps) {
         [rawProps enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
-            properties[key] = [value description];
+            if (![key isKindOfClass:[NSString class]] || value == [NSNull null]) return;
+            properties[key] = [value isKindOfClass:[NSString class]] ? value : [value description];
         }];
     }
 

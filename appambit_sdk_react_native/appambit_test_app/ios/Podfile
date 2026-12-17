@@ -19,10 +19,16 @@ end
 target 'AppambitExample' do
   config = use_native_modules!
 
-  # Local iOS SDK — resolves AppAmbitSdk from sibling repo instead of CocoaPods registry,
-  # if present. Falls back to the remote pod (declared in Appambit.podspec) otherwise.
-  local_ios_sdk = File.expand_path('../../../../appambit-sdk-ios/AppAmbitSdk', __dir__)
-  if File.exist?(local_ios_sdk)
+  # Local iOS SDK (opt-in) — resolves AppAmbitSdk from the sibling appambit-sdk-ios checkout
+  # instead of the published pod declared in Appambit.podspec:
+  #   APPAMBIT_LOCAL_IOS_SDK=1 pod install
+  # The path is relative to this Podfile so it never lands as an absolute path in Podfile.lock.
+  # Do not commit a Podfile.lock generated with this flag on.
+  if ENV['APPAMBIT_LOCAL_IOS_SDK'] == '1'
+    local_ios_sdk = '../../../../appambit-sdk-ios/AppAmbitSdk'
+    unless File.exist?(File.expand_path(local_ios_sdk, __dir__))
+      raise "APPAMBIT_LOCAL_IOS_SDK=1 but #{File.expand_path(local_ios_sdk, __dir__)} does not exist"
+    end
     pod 'AppAmbitSdk', :path => local_ios_sdk
   end
 
@@ -62,5 +68,5 @@ end
 
 # NSE target (separate binary — only needs the extension-safe push SDK)
 target 'NotificationService' do
-  pod 'AppAmbitPushNotificationsExtension', '~> 1.0.1'
+  pod 'AppAmbitPushNotificationsExtension', '~> 1.2.0'
 end

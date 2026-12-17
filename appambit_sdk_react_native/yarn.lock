@@ -4113,12 +4113,12 @@ __metadata:
   linkType: hard
 
 "appambit-push-notifications@file:../../push/appambit-push-notifications::locator=appambit-testapp%40workspace%3Aappambit_test_app":
-  version: 1.1.1
-  resolution: "appambit-push-notifications@file:../../push/appambit-push-notifications#../../push/appambit-push-notifications::hash=5e221e&locator=appambit-testapp%40workspace%3Aappambit_test_app"
+  version: 1.2.1
+  resolution: "appambit-push-notifications@file:../../push/appambit-push-notifications#../../push/appambit-push-notifications::hash=765f7e&locator=appambit-testapp%40workspace%3Aappambit_test_app"
   peerDependencies:
     react: "*"
-    react-native: "*"
-  checksum: fa0b50101124b5a6991d215d76bbe5437175a3d54635ee3ddea65bc496a1ad34f9ad67986c6620ebedbec95546fd4c026da3ca9508930eab13c0b5b44bd44ea8
+    react-native: ">=0.76.0"
+  checksum: b57394bff88471890f7e82a55f2c7bee8e3898cd7be926922f13a8a6d7c79b3ac70843fff25a67280ab76703b5d7af44e753781a70903d673a969b1248767961
   languageName: node
   linkType: hard
 
@@ -4182,7 +4182,7 @@ __metadata:
     typescript: ^5.9.2
   peerDependencies:
     react: "*"
-    react-native: "*"
+    react-native: ">=0.76.0"
   languageName: unknown
   linkType: soft
 

@@ -50,13 +50,18 @@ function PostCard({ post }: { post: CmsPost }) {
           {post.category ? (
             <Text style={styles.category}>
               {Array.isArray(post.category)
-                ? post.category.join(", ").toUpperCase()
+                ? post.category.join(', ').toUpperCase()
                 : typeof post.category === 'string'
                   ? post.category.toUpperCase()
                   : String(post.category).toUpperCase()}
             </Text>
           ) : null}
-          <Text style={[styles.status, { color: post.is_published ? '#16a34a' : '#9ca3af' }]}>
+          <Text
+            style={[
+              styles.status,
+              { color: post.is_published ? '#16a34a' : '#9ca3af' },
+            ]}
+          >
             {post.is_published ? '● Published' : '○ Draft'}
           </Text>
         </View>
@@ -64,17 +69,27 @@ function PostCard({ post }: { post: CmsPost }) {
         <Text style={styles.title}>{post.title}</Text>
 
         {bodyText.length > 0 && (
-          <Text style={styles.bodyPreview} numberOfLines={2}>{bodyText}</Text>
+          <Text style={styles.bodyPreview} numberOfLines={2}>
+            {bodyText}
+          </Text>
         )}
 
         <View style={styles.cardRow}>
           {authorName ? (
-            <Text style={styles.meta} numberOfLines={1}>{authorName}</Text>
+            <Text style={styles.meta} numberOfLines={1}>
+              {authorName}
+            </Text>
           ) : null}
           <View style={styles.cardRowRight}>
-            {post.likes !== undefined && <Text style={styles.metaSmall}>❤️ {post.likes}</Text>}
-            {post.rating !== undefined && <Text style={styles.metaSmall}>⭐ {post.rating}/5</Text>}
-            {post.reading_time !== undefined && <Text style={styles.metaSmall}>📖 {post.reading_time} min</Text>}
+            {post.likes !== undefined && (
+              <Text style={styles.metaSmall}>❤️ {post.likes}</Text>
+            )}
+            {post.rating !== undefined && (
+              <Text style={styles.metaSmall}>⭐ {post.rating}/5</Text>
+            )}
+            {post.reading_time !== undefined && (
+              <Text style={styles.metaSmall}>📖 {post.reading_time} min</Text>
+            )}
           </View>
         </View>
       </View>
@@ -85,58 +100,94 @@ function PostCard({ post }: { post: CmsPost }) {
 function FilterButtons({ onFilter }: { onFilter: (query: any) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState('');
 
   const options = [
-    "All Posts",
-    "Title = first",
-    "Title ≠ first",
-    "Is Published = true",
-    "Is Published = false",
+    'All Posts',
+    'Title = first',
+    'Title ≠ first',
+    'Is Published = true',
+    'Is Published = false',
     "Title contains 'st'",
     "Title starts with 'f'",
-    "Category IN [science]",
-    "Category NOT IN [tech, news]",
-    "Likes > 500",
-    "Rating ≥ 2.1",
-    "Reading Time < 15m",
-    "Reading Time ≤ 15m",
-    "Sort Title ↑",
-    "Sort Title ↓",
-    "Sort Likes ↑",
-    "Sort Likes ↓",
-    "Page 1 (2 per page)",
-    "Page 2 (2 per page)"
+    'Category IN [science]',
+    'Category NOT IN [tech, news]',
+    'Likes > 500',
+    'Rating ≥ 2.1',
+    'Reading Time < 15m',
+    'Reading Time ≤ 15m',
+    'Sort Title ↑',
+    'Sort Title ↓',
+    'Sort Likes ↑',
+    'Sort Likes ↓',
+    'Page 1 (2 per page)',
+    'Page 2 (2 per page)',
   ];
 
   const handleRun = () => {
-    let query = AppAmbitCms.content("blog_posts");
+    let query = AppAmbitCms.content('blog_posts');
 
     if (searchText.trim().length > 0) {
       query = query.search(searchText.trim());
     }
 
     switch (selectedIndex) {
-      case 1: query = query.equals("title", "first"); break;
-      case 2: query = query.notEquals("title", "first"); break;
-      case 3: query = query.equals("is_published", "true"); break;
-      case 4: query = query.equals("is_published", "false"); break;
-      case 5: query = query.contains("title", "st"); break;
-      case 6: query = query.startsWith("title", "f"); break;
-      case 7: query = query.inList("category", ["science"]); break;
-      case 8: query = query.notInList("category", ["technology", "news"]); break;
-      case 9: query = query.greaterThan("likes", 500); break;
-      case 10: query = query.greaterThanOrEqual("rating", 2.1); break;
-      case 11: query = query.lessThan("reading_time", 15); break;
-      case 12: query = query.lessThanOrEqual("reading_time", 15); break;
-      case 13: query = query.orderByAscending("title"); break;
-      case 14: query = query.orderByDescending("title"); break;
-      case 15: query = query.orderByAscending("likes"); break;
-      case 16: query = query.orderByDescending("likes"); break;
-      case 17: query = query.getPage(1).getPerPage(2); break;
-      case 18: query = query.getPage(2).getPerPage(2); break;
+      case 1:
+        query = query.equals('title', 'first');
+        break;
+      case 2:
+        query = query.notEquals('title', 'first');
+        break;
+      case 3:
+        query = query.equals('is_published', 'true');
+        break;
+      case 4:
+        query = query.equals('is_published', 'false');
+        break;
+      case 5:
+        query = query.contains('title', 'st');
+        break;
+      case 6:
+        query = query.startsWith('title', 'f');
+        break;
+      case 7:
+        query = query.inList('category', ['science']);
+        break;
+      case 8:
+        query = query.notInList('category', ['technology', 'news']);
+        break;
+      case 9:
+        query = query.greaterThan('likes', 500);
+        break;
+      case 10:
+        query = query.greaterThanOrEqual('rating', 2.1);
+        break;
+      case 11:
+        query = query.lessThan('reading_time', 15);
+        break;
+      case 12:
+        query = query.lessThanOrEqual('reading_time', 15);
+        break;
+      case 13:
+        query = query.orderByAscending('title');
+        break;
+      case 14:
+        query = query.orderByDescending('title');
+        break;
+      case 15:
+        query = query.orderByAscending('likes');
+        break;
+      case 16:
+        query = query.orderByDescending('likes');
+        break;
+      case 17:
+        query = query.getPage(1).getPerPage(2);
+        break;
+      case 18:
+        query = query.getPage(2).getPerPage(2);
+        break;
     }
-    
+
     onFilter(query);
   };
 
@@ -144,8 +195,8 @@ function FilterButtons({ onFilter }: { onFilter: (query: any) => void }) {
     <View style={styles.filterContainer}>
       <View style={styles.filterRow}>
         <View style={styles.dropdownWrapper}>
-          <TouchableOpacity 
-            style={styles.dropdownBtn} 
+          <TouchableOpacity
+            style={styles.dropdownBtn}
             onPress={() => setExpanded(true)}
           >
             <Text style={styles.dropdownBtnText} numberOfLines={1}>
@@ -177,9 +228,9 @@ function FilterButtons({ onFilter }: { onFilter: (query: any) => void }) {
         animationType="fade"
         onRequestClose={() => setExpanded(false)}
       >
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
-          activeOpacity={1} 
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
           onPress={() => setExpanded(false)}
         >
           <View style={styles.modalContent}>
@@ -190,7 +241,7 @@ function FilterButtons({ onFilter }: { onFilter: (query: any) => void }) {
                   style={styles.modalOption}
                   onPress={() => {
                     setSelectedIndex(i);
-                    setSearchText("");
+                    setSearchText('');
                     setExpanded(false);
                   }}
                 >
@@ -236,7 +287,7 @@ export default function CmsScreen() {
         <Text style={styles.headerTitle}>CMS Posts</Text>
         <Text style={styles.headerCount}>{posts.length} posts</Text>
       </View>
-      
+
       <FilterButtons onFilter={load} />
 
       {loading ? (
@@ -247,7 +298,10 @@ export default function CmsScreen() {
       ) : error ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={() => load(AppAmbitCms.content('blog_posts'))} style={styles.retryBtn}>
+          <TouchableOpacity
+            onPress={() => load(AppAmbitCms.content('blog_posts'))}
+            style={styles.retryBtn}
+          >
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>

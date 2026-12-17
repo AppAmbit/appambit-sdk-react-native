@@ -14,8 +14,15 @@ export interface Spec extends TurboModule {
   // time and continue scheduling background wake-ups.
   backgroundHandlerCompleted(): void;
 
+  // Android: tells native whether Android.setBackgroundListener is active, so a
+  // background message is delivered either as a live event or as a Headless JS
+  // task, never both. No-op on iOS.
+  setBackgroundListenerRegistered(registered: boolean): void;
+
   addListener(eventName: string): void;
   removeListeners(count: number): void;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('AppambitPushNotifications');
+export default TurboModuleRegistry.getEnforcing<Spec>(
+  'AppambitPushNotifications'
+);

@@ -47,7 +47,11 @@ class AppambitCrashesModule(reactContext: ReactApplicationContext) :
 
     val message = map["message"]?.toString() ?: "Unknown error"
     val stack = map["stack"]?.toString()
-    val classFqn = map["classFqn"]?.toString()
+    // StackTraceElement requires a non-null declaring class: a JS error without
+    // a constructor name (or a direct logError call that omits classFqn) would
+    // otherwise throw a NullPointerException out of this bridge method.
+    val classFqn = map["classFqn"]?.toString()?.takeIf { it.isNotBlank() }
+      ?: DEFAULT_CLASS_FQN
     val fileName = map["fileName"]?.toString()
 
     val lineNumber = try {
@@ -86,5 +90,6 @@ class AppambitCrashesModule(reactContext: ReactApplicationContext) :
 
   companion object {
     const val NAME = "AppAmbitCrashes"
+    private const val DEFAULT_CLASS_FQN = "JavaScriptError"
   }
 }

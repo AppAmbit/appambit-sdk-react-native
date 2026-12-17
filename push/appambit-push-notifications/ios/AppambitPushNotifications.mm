@@ -264,6 +264,10 @@ RCT_EXPORT_MODULE(AppambitPushNotifications)
   AppAmbitNotifyJSBackgroundHandlerCompleted();
 }
 
+// Android-only delivery switch (live event vs Headless JS); iOS has no Headless JS.
+- (void)setBackgroundListenerRegistered:(BOOL)registered {
+}
+
 // MARK: - Offline-resilient consumer sync
 
 // Replays the pending consumer-sync intent to the backend when online. The SDK

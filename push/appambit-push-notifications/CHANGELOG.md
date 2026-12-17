@@ -1,5 +1,33 @@
 ___
 
+## Version 1.2.2
+
+### AppAmbit SDK
+
+* **[Bugfix]** Fixed fatal JavaScript errors no longer crashing the app: the global error handler now forwards to the previously installed handler (React Native's default) after reporting the error, instead of replacing it.
+* **[Bugfix]** Fixed a crash on iOS when `trackEvent`, `logError` or `logErrorMessage` received non-string property values (numbers, booleans, objects). Properties are now normalized to strings on both platforms, and `null`/`undefined` values are dropped.
+* **[Bugfix]** Fixed a `NullPointerException` on Android when calling `logError` without a `classFqn`; it now defaults to `JavaScriptError`.
+* **[Bugfix]** Fixed `logError` sending the error as a plain message when only a stack trace (and no exception object) was provided.
+* **[Bugfix]** Fixed CMS `getList` never resolving on Android when the native request failed (for example, while offline); the promise now rejects with `CMS_GET_LIST_ERROR`.
+* **[Bugfix]** Fixed database queries comparing against `null`: `where(column, null)` now generates `IS NULL` (and `!=`/`<>` generate `IS NOT NULL`) instead of `= NULL`, which never matched any row. Calling `where(column, operator, undefined)` now throws instead of building an invalid query.
+* **[Bugfix]** Fixed `offset()` being ignored when used without `limit()`. `limit()` and `offset()` now require non-negative integers.
+* **[Improvement]** Updated the Android native SDK to 1.2.2.
+* **[Improvement]** The package now declares `react-native >= 0.76` as a peer dependency (the SDK requires the New Architecture).
+* **[Improvement]** Reduced the published package size by excluding the test app from the build output.
+
+### AppAmbit Push Notifications SDK
+
+* **[Bugfix]** Fixed background notifications on Android being delivered twice (once to the background listener and once to the Headless JS task). Each notification is now delivered through a single path.
+* **[Bugfix]** Fixed the Headless JS service acquiring a wake lock without a timeout on Android.
+* **[Bugfix]** Fixed push notifications not being received in release builds with R8/ProGuard enabled; the required keep rules are now bundled with the library.
+* **[Bugfix]** Debug logs are no longer printed in release builds, and notification payload values are no longer logged.
+* **[Improvement]** Removed the unused `RECEIVE_BOOT_COMPLETED` permission from the Android manifest.
+* **[Improvement]** Updated the native push SDKs to Android 1.2.2 and iOS `~> 1.2.0`.
+* **[Improvement]** The package now declares `react-native >= 0.76` as a peer dependency.
+* **[Docs]** Documented that background delivery on Android requires high-priority FCM messages when the app is killed.
+
+---
+
 ## Version 1.2.1
 
 ### AppAmbit SDK
