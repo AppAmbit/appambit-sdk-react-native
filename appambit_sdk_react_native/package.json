@@ -1,6 +1,6 @@
 {
   "name": "appambit",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Lightweight SDK for analytics, events, logging, crashes, and offline support. Simple setup, minimal overhead.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -87,7 +87,7 @@
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": "*"
+    "react-native": ">=0.76.0"
   },
   "workspaces": [
     "appambit_test_app"
